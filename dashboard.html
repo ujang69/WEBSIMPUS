@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SIMPUS - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="d-flex" id="app">
+        <nav id="sidebar" class="sidebar bg-white shadow-sm">
+            <div class="sidebar-header p-3">
+                <h5 class="mb-1">SIMPUS</h5>
+                <div class="small text-muted">Universitas Telkom - Kelompok 2</div>
+            </div>
+            <ul class="nav flex-column p-2">
+                <li class="nav-item"><a class="nav-link active" href="#" onclick="showMenu('dashboard')"><i class="fas fa-home me-2"></i> Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showMenu('registration')"><i class="fas fa-edit me-2"></i> Pendaftaran & Kunjungan</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showMenu('rme')"><i class="fas fa-stethoscope me-2"></i> Rekam Medis (SOAP/ICD)</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showMenu('inpatient')"><i class="fas fa-hospital me-2"></i> Rawat Inap</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showMenu('support')"><i class="fas fa-vials me-2"></i> Penunjang Medis & Farmasi</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showMenu('reports')"><i class="fas fa-chart-bar me-2"></i> Laporan & Epidemiologi</a></li>
+                <li class="nav-item role-admin-simpus"><a class="nav-link" href="#" onclick="showMenu('users')"><i class="fas fa-users-cog me-2"></i> Data Pegawai & Akses</a></li>
+                <li class="nav-item role-admin-simpus"><a class="nav-link" href="#" onclick="showMenu('settings')"><i class="fas fa-cogs me-2"></i> Pengaturan Sistem</a></li>
+            </ul>
+        </nav>
+
+        <div class="main flex-fill">
+            <header class="topbar d-flex justify-content-between align-items-center p-3 bg-primary text-white shadow-sm">
+                <div><h4 class="mb-0" id="pageTitle">Dashboard</h4></div>
+                <div class="d-flex align-items-center">
+                    <div class="me-3 text-end" id="userInfo"></div>
+                    <button class="btn btn-light btn-sm" id="btnLogout">Logout</button>
+                </div>
+            </header>
+
+            <main class="p-4">
+                <section id="menu-dashboard" class="menu-panel">
+                    <div class="row g-3">
+                        <div class="col-md-3"><div class="card p-3"><div>Total Pasien</div><h5 id="statTotal">0</h5></div></div>
+                        <div class="col-md-3"><div class="card p-3"><div>Rawat Jalan</div><h5 id="statRJ">0</h5></div></div>
+                        <div class="col-md-3"><div class="card p-3"><div>Rawat Inap</div><h5 id="statRI">0</h5></div></div>
+                        <div class="col-md-3"><div class="card p-3"><div>Dirujuk</div><h5 id="statRujuk">0</h5></div></div>
+                    </div>
+                    <div class="row my-4">
+                        <div class="col-md-6">
+                            <div class="card p-3">
+                            <h6>Jumlah pasien per jenis kunjungan</h6>
+                            <canvas id="chartVisitType" height="180"></canvas>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card p-3">
+                                <h6>Jumlah pasien per dokter</h6>
+                                <canvas id="chartDoctor" height="180"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="menu-registration" class="menu-panel d-none">
+                    <div class="d-flex justify-content-between mb-2">
+                        <h5><i class="fas fa-edit me-2"></i> Pendaftaran & Kunjungan (Rawat Jalan/IGD/Rujukan)</h5>
+                        <div>
+                            <button class="btn btn-success btn-sm" id="btnAddPatient">Tambah Pasien</button>
+                            <button class="btn btn-outline-primary btn-sm" id="btnExportCSV">Export CSV</button>
+                        </div>
+                    </div>
+                    <div class="card p-3">
+                        <div class="table-responsive">
+                            <table class="table table-striped" id="tblPatients">
+                                <thead>
+                                    <tr><th>#</th><th>Nama</th><th>Usia</th><th>Jenis</th><th>Dokter</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+                
+                <section id="menu-rme" class="menu-panel d-none">
+                    <h5><i class="fas fa-stethoscope me-2"></i> Pengisian Rekam Medis Elektronik (RME)</h5>
+                    <p class="text-muted">Gunakan format **SOAP** dan terapkan **Standarisasi Data (ICD-10/ICD-9)** untuk memenuhi persyaratan RME.</p>
+                    <div class="card p-4">
+                        <div class="alert alert-warning">Modul ini fokus pada pengisian informasi klinis oleh Dokter/Perawat.</div>
+                        <form id="rmeForm" onsubmit="event.preventDefault(); saveRME();">
+                            <h6>Form Catatan SOAP Pasien</h6>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Pilih Pasien</label>
+                                    <select id="rmePatientSelect" class="form-select" onchange="loadRMEData()" required>
+                                        <option value="">Pilih Pasien dari Daftar Kunjungan</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Diagnosis ICD-10</label>
+                                    <input type="text" class="form-control" id="rmeIcd10" placeholder="Contoh: A91 (DHF)" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Prosedur ICD-9/ICHI</label>
+                                    <input type="text" class="form-control" id="rmeIcd9" placeholder="Contoh: 47.09 (Laparotomi Lain)" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Tanda Tangan Elektronik (Nakes)</label>
+                                    <input type="text" class="form-control" id="rmeTtd" placeholder="Verifikasi TTD Elektronik" required>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">S: Subjektif (Keluhan)</label>
+                                <textarea class="form-control" id="rmeS" rows="2" placeholder="Keluhan utama pasien... " required></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">O: Objektif (Pemeriksaan Fisik & TTV)</label>
+                                <textarea class="form-control" id="rmeO" rows="2" placeholder="Hasil pemeriksaan fisik, TTV, dll. " required></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">A: Assessment (Diagnosis Kerja / Diagnosis Utama)</label>
+                                <textarea class="form-control" id="rmeA" rows="1" placeholder="Diagnosis kerja/banding/utama. " required></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">P: Planning (Terapi, Rencana Tindak Lanjut)</label>
+                                <textarea class="form-control" id="rmeP" rows="2" placeholder="Terapi, instruksi, dan rencana tindak lanjut. " required></textarea>
+                            </div>
+                            <button class="btn btn-success" type="submit">Simpan Catatan Medis (Final)</button>
+                        </form>
+                    </div>
+                </section>
+
+                <section id="menu-inpatient" class="menu-panel d-none">
+                    <h5><i class="fas fa-hospital me-2"></i> Rawat Inap (Manajemen Tempat Tidur & Observasi)</h5>
+                        <p class="text-muted">Memuat data Pasien Rawat Inap (Identitas, Diagnosis, Tgl Masuk/Keluar, Observasi Vital Sign Harian, Resume Medis). </p>
+                    <div id="inpatientList" class="mt-3"></div>
+                </section>
+                
+                <section id="menu-support" class="menu-panel d-none">
+                    <h5><i class="fas fa-vials me-2"></i> Penunjang Medis & Farmasi (LIS, RIS, E-Resep)</h5>
+                    <div class="card p-4 mb-4">
+                        <button class="btn btn-sm btn-outline-primary mt-2" data-bs-toggle="modal" data-bs-target="#supportModalLab">Lihat Daftar Permintaan Lab & Radiologi</button>
+                    </div>
+
+                    <div class="card p-4 mb-4">
+                        <button class="btn btn-sm btn-outline-success mt-2" data-bs-toggle="modal" data-bs-target="#supportModalFarmasi">Lihat Antrian E-Resep & Riwayat Obat Pasien</button>
+                    </div>
+                </section>
+
+                <section id="menu-users" class="menu-panel d-none">
+                    <h5><i class="fas fa-users-cog me-2"></i> Manajemen User</h5>
+                    <div class="card p-3"><div id="userMgmt"></div></div>
+                </section>
+
+                <section id="menu-reports" class="menu-panel d-none">
+                    <h5><i class="fas fa-chart-bar me-2"></i> Laporan & Epidemiologi</h5>
+                    <p class="text-muted">Menyediakan laporan manajerial dan statistik penyakit sebagai dasar perencanaan dan kebijakan kesehatan. </p>
+                    <div class="card p-3">
+                        <p>Laporan yang harus tersedia: Laporan Kunjungan, Laporan Penyakit Terbesar (berdasarkan ICD-10), Laporan Manajerial (BOR, AvLOS, TOI, BTO).</p>
+                        <button class="btn btn-primary btn-sm" id="btnExportAll">Download Semua (CSV)</button>
+                    </div>
+                </section>
+
+                <section id="menu-settings" class="menu-panel d-none">
+                    <h5><i class="fas fa-cogs me-2"></i> Pengaturan SIMPUS</h5>
+                    <div class="card p-3">
+                        <p>Pengaturan simulasi: jumlah sample data, reset data, dsb.</p>
+                        <div class="mb-2"><button class="btn btn-outline-danger btn-sm" id="btnResetData">Reset Data</button></div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+    
+    <div class="modal fade" id="logoutModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">Konfirmasi Logout</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">Apakah Anda yakin ingin keluar?</div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button class="btn btn-danger" id="confirmLogout">Ya, Logout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal fade" id="patientModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" id="patientModalLabel">Tambah/Edit Pasien</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="patientForm">
+                    <div class="modal-body">
+                        <input type="hidden" id="patientId">
+                        <div class="mb-3"><label for="patientNama" class="form-label">Nama</label><input type="text" class="form-control" id="patientNama" required></div>
+                        <div class="mb-3"><label for="patientUsia" class="form-label">Usia</label><input type="number" class="form-control" id="patientUsia" required></div>
+                        <div class="mb-3"><label for="patientJenis" class="form-label">Jenis Kunjungan</label>
+                            <select class="form-select" id="patientJenis" required>
+                                <option value="Rawat Jalan">Rawat Jalan</option>
+                                <option value="Rawat Inap">Rawat Inap</option>
+                                <option value="Rujukan">Rujukan</option>
+                            </select>
+                        </div>
+                        <div class="mb-3"><label for="patientDokter" class="form-label">Dokter</label>
+                            <select class="form-select" id="patientDokter" required></select> 
+                        </div>
+                        <div id="rujukanFields" class="border p-3 rounded mb-3 d-none">
+                            <h6>Detail Rujukan</h6>
+                            <div class="mb-3"><label for="patientTujuanRujuk" class="form-label">Tujuan Rujukan</label><input type="text" class="form-control" id="patientTujuanRujuk"></div>
+                            <div class="mb-0"><label for="patientCatatanRujuk" class="form-label">Catatan</label><textarea class="form-control" id="patientCatatanRujuk"></textarea></div>
+                        </div>
+                        <div class="mb-3"><label for="patientStatus" class="form-label">Status</label><select class="form-select" id="patientStatus" required><option>Aktif</option><option>Selesai</option><option>Dirujuk</option><option>Dirawat</option></select></div>
+                        <div class="mb-3"><label for="patientRuangan" class="form-label">Ruangan</label><input type="text" class="form-control" id="patientRuangan" value="-"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-success">Simpan Data</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal fade" id="rujukanModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title">Detail Rujukan</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p><strong>Pasien:</strong> <span id="rujukanNama"></span></p>
+                    <p><strong>Tanggal Rujuk:</strong> <span id="rujukanTanggal"></span></p>
+                    <p><strong>Tujuan:</strong> <span id="rujukanTujuan"></span></p>
+                    <p><strong>Catatan:</strong> <span id="rujukanCatatan"></span></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="supportModalLab" tabindex="-1" aria-labelledby="supportModalLabLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title" id="supportModalLabLabel">Input Hasil Laboratorium & Radiologi (LIS/RIS)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <h6>Daftar Order Aktif</h6>
+                    <table class="table table-sm table-bordered" id="tblLabOrders">
+                        <thead>
+                            <tr><th>ID Order</th><th>Pasien</th><th>Jenis Kunjungan</th><th>Order</th><th>Status</th><th>Aksi</th></tr>
+                        </thead>
+                        <tbody>
+                            </tbody>
+                    </table>
+
+                    <div id="inputForm" class="mt-4 p-3 border rounded d-none">
+                        <h6 class="text-success">Form Input Hasil untuk <span id="targetPatientName"></span></h6>
+                        <input type="hidden" id="targetOrderId">
+                        <div class="mb-3">
+                            <label for="hasilTeknis" class="form-label">Hasil Teknis (Sesuai Standar HL7)</label>
+                            <textarea class="form-control" id="hasilTeknis" rows="3"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="kesanRadiologi" class="form-label">Kesan Radiologi/Intervensi (Sesuai Standar DICOM/ICHI)</label>
+                            <textarea class="form-control" id="kesanRadiologi" rows="3"></textarea>
+                        </div>
+                        <button class="btn btn-success" onclick="submitLabResult()">Simpan dan Kirim ke RME</button>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="supportModalFarmasi" tabindex="-1" aria-labelledby="supportModalFarmasiLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" id="supportModalFarmasiLabel">Antrian E-Resep & Riwayat Obat Pasien</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <h6>Antrian Resep Digital Baru (Integrasi RME ke Farmasi)</h6>
+                    <p>Resep datang langsung dari *Planning* Dokter setelah mencatat RME (SOAP).</p>
+                    <table class="table table-sm table-striped" id="tblRecipeOrders">
+                        <thead>
+                            <tr><th>ID Resep</th><th>Pasien</th><th>Dokter</th><th>Resep Digital</th><th>Status</th><th>Aksi</th></tr>
+                        </thead>
+                        <tbody>
+                            </tbody>
+                    </table>
+                    <p class="mt-4">**Manfaat:** Meminimalkan *human error* dan memastikan **Data Farmasi** akurat.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="recipeModal" tabindex="-1" aria-labelledby="recipeModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" id="recipeModalLabel">Input/Lihat Resep</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="recipeId">
+                    <p><strong>Pasien:</strong> <span id="recipePasien"></span></p>
+                    <p><strong>Dokter:</strong> <span id="recipeDokter"></span></p>
+                    <div class="mb-3">
+                        <label for="recipeDetail" class="form-label">Detail Resep</label>
+                        <textarea class="form-control" id="recipeDetail" rows="4" disabled></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="obatDiberikan" class="form-label">Obat yang Diberikan</label>
+                        <textarea class="form-control" id="obatDiberikan" rows="3" placeholder="Input obat yang diserahkan/dikonfirmasi oleh Apoteker"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-success" id="btnSubmitRecipe" onclick="submitRecipeResult()">Serahkan & Selesaikan Resep</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal fade" id="customAlertModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white" id="customAlertHeader">
+                    <h5 class="modal-title" id="customAlertTitle">Informasi</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="customAlertBody"></div>
+                <div class="modal-footer" id="customAlertFooter">
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal" id="customAlertOkBtn">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/export_v2.js"></script>
+    <script src="js/dashboard_v2.js"></script>
+
+    <script>
+    // Koneksi tombol Export All
+    window.addEventListener('load', function(){
+        const btnExportAll = document.getElementById('btnExportAll');
+        if (btnExportAll) {
+            btnExportAll.onclick = function() {
+                if (typeof exportPatientsCSV === 'function') {
+                    exportPatientsCSV();
+                } else {
+                    showCustomAlert('Error', '⚠️ exportPatientsCSV() belum terdeteksi — pastikan export_v2.js sudah dimuat.');
+                }
+            };
+        }
+        
+        // Koneksi tombol Export CSV di Pendaftaran
+        const btnExportCSV = document.getElementById('btnExportCSV');
+        if (btnExportCSV) {
+            btnExportCSV.onclick = function() {
+                if (typeof exportPatientsCSV === 'function') {
+                    exportPatientsCSV();
+                } else {
+                    showCustomAlert('Error', '⚠️ exportPatientsCSV() belum terdeteksi — pastikan export_v2.js sudah dimuat.');
+                }
+            };
+        }
+
+        // Koneksi tombol Tambah Pasien (INI SUDAH BENAR)
+        const btnAddPatient = document.getElementById('btnAddPatient');
+        if(btnAddPatient) {
+            btnAddPatient.addEventListener('click', function(){
+                showEditModal(null); 
+            });
+        }
+        
+        // Koneksi modal Lab/Farmasi
+        const modalLab = document.getElementById('supportModalLab');
+        const modalFarmasi = document.getElementById('supportModalFarmasi');
+        modalLab.addEventListener('show.bs.modal', renderLabTable);
+        modalFarmasi.addEventListener('show.bs.modal', renderRecipeTable);
+    });
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        const user = JSON.parse(sessionStorage.getItem('simpus_current') || 'null');
+        if (!user) { window.location.href = 'index.html'; return; }
+
+        renderDashboard();
+
+        // Logout
+        const logoutModal = new bootstrap.Modal(document.getElementById('logoutModal'));
+        document.getElementById('btnLogout').addEventListener('click', () => logoutModal.show());
+        document.getElementById('confirmLogout').addEventListener('click', () => {
+            sessionStorage.removeItem('simpus_current');
+            logoutModal.hide();
+            window.location.href = 'index.html';
+        });
+    });
+    </script>
+</body>
+</html>

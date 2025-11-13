@@ -1,0 +1,55 @@
+:root{
+  --brand1: #0d6efd;
+  --brand2: #20c997;
+  --bg:#f6fbfb;
+  --topbar:#007b8a;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; margin:0}
+.brand-title{color:var(--topbar);font-weight:700}
+/* Ganti background header sesuai warna SIMPUS */
+.bg-primary{background-color: var(--topbar) !important;} 
+.bg-gradient{background:linear-gradient(90deg,var(--topbar),#0b8e86);}
+
+/* KRITIS untuk Layout Sidebar */
+.sidebar{
+    width:260px;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    position:fixed; /* Ini yang membuat sidebar tetap */
+    top: 0;
+    left: 0;
+    z-index: 1000;
+}
+.sidebar-header{
+    border-bottom: 1px solid #eee;
+}
+.sidebar .nav-link{
+    color:#333; 
+    padding:10px 12px; 
+    border-radius:6px;
+    /* Tambahan untuk mengatasi masalah alignment */
+    display: flex;
+    align-items: center;
+}
+.sidebar .nav-link:hover{background:#eef7f6}
+
+/* KRITIS untuk Konten Utama */
+.main{
+    margin-left:260px; /* Jarak yang sama dengan lebar sidebar */
+    flex:1; 
+    min-height:100vh;
+}
+
+/* Style lainnya */
+.topbar{height:64px}
+.stat-card{border-radius:10px; background:white; border:none; box-shadow:0 2px 6px rgba(0,0,0,0.04)}
+.card{border-radius:10px}
+.table td, .table th{vertical-align:middle}
+.btn-primary{background:var(--topbar); border:none}
+.btn-primary:hover{opacity:0.95}
+.btn-role{background:linear-gradient(90deg,var(--brand1),var(--brand2)); color:white; border:none; padding:.6rem 1rem; border-radius:8px}
+.btn-role:hover{opacity:0.95}
+.role-badge{font-size:.8rem;padding:.2rem .4rem;border-radius:6px;background:#eef7f6;color:#007b8a}
+@media(max-width:768px){.sidebar{display:none}.main{margin-left:0}}
